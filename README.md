@@ -247,27 +247,27 @@ navegador con un backend simulado. Para verla dentro de la app real, arranca la 
 Wave/
 ├── backend/                 Python 3.12 (uv)
 │   ├── src/waveapp/         El motor
-│   │   ├── pipeline.py      Del enlace o el archivo al tracklist
+│   │   ├── pipeline.py      Del set al tracklist, paso a paso
 │   │   ├── sources/         Validación de URLs y yt-dlp
-│   │   ├── audio/           ffmpeg, segmentos, forma de onda y demo
+│   │   ├── audio/           ffmpeg, fragmentos y forma de onda
 │   │   ├── recognize.py     Consultas con límite de ritmo
 │   │   ├── providers/       Shazam, ACRCloud, AudD y de prueba
 │   │   ├── aggregate.py     De fragmentos a un tracklist limpio
-│   │   ├── community.py     Tracklist de la descripción y comentarios
+│   │   ├── community.py     Descripción y comentarios del set
 │   │   ├── artwork.py       Carátulas y preescuchas
 │   │   ├── exports.py       TXT, CSV, JSON y M3U
-│   │   ├── jobs/            Cola de trabajos, un análisis cada vez
+│   │   ├── jobs/            Cola: un análisis cada vez
 │   │   ├── db/              SQLite, migraciones y presupuesto
 │   │   ├── cli.py           La CLI
 │   │   └── app/             La app de escritorio
 │   │       ├── desktop.py   Ventana (pywebview + WebView2)
 │   │       ├── bridge.py    API que llama la interfaz
-│   │       ├── media.py     Servidor local y reproducción del set
+│   │       ├── media.py     Servidor local y reproductor
 │   │       └── assets/      Logo e iconos
 │   ├── tests/               Pytest
 │   ├── scripts/             Ejecutable, .dmg y logo
 │   └── packaging/           PyInstaller
-├── frontend/                React 19, TypeScript y Tailwind (Vite)
+├── frontend/                React 19, TypeScript y Tailwind
 │   └── src/
 │       ├── screens/         Inicio, análisis y Ajustes
 │       ├── components/      Tracklist, reproductor, onda…
