@@ -113,6 +113,7 @@ export function PreviewCover({
       aria-label={label}
       aria-pressed={busy}
       title={label}
+      data-preview=""
       className={`group/pv relative block shrink-0 cursor-pointer ${className}`}
     >
       {cover}

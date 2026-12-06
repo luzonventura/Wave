@@ -7,6 +7,7 @@ import { setRawApi, type RawApi } from '../api/bridge'
 import { createMockApi } from '../api/mock'
 import type { Entry } from '../api/types'
 import { Tracklist } from '../components/Tracklist'
+import { stopPreview } from '../lib/preview'
 
 let mock: RawApi
 
@@ -239,6 +240,51 @@ describe('Tracklist', () => {
   it('shows a helpful empty state while analysing', () => {
     render(<Tracklist live highlight={null} entries={[]} />)
     expect(screen.getByText(/aparecerán aquí/)).toBeInTheDocument()
+  })
+
+  it('moves the preview to the track below or above with the arrow keys', async () => {
+    vi.spyOn(HTMLMediaElement.prototype, 'play').mockResolvedValue()
+    vi.spyOn(HTMLMediaElement.prototype, 'pause').mockImplementation(() => {})
+    const clip = (n: number) =>
+      `https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview/v4/mzaf_${n}.plus.aac.p.m4a`
+    const user = userEvent.setup()
+    render(
+      <Tracklist
+        live={false}
+        highlight={null}
+        entries={[
+          entry({ position: 1, artist: 'Uno', title: 'A', preview_url: clip(1) }),
+          // Sin preescucha: las flechas se lo saltan.
+          entry({ position: 2, start_s: 400, artist: 'Dos', title: 'B', preview_url: null }),
+          entry({ position: 3, start_s: 700, artist: 'Tres', title: 'C', preview_url: clip(3) }),
+        ]}
+      />,
+    )
+    const first = screen.getByRole('button', { name: /preescucha de Uno – A/ })
+    const third = () => screen.getByRole('button', { name: /preescucha de Tres – C/ })
+    // Sin nada sonando, las flechas no hacen nada (y el aviso no aparece).
+    await user.keyboard('{ArrowDown}')
+    expect(third()).toHaveAttribute('aria-pressed', 'false')
+    expect(screen.queryByText('otra preescucha')).not.toBeInTheDocument()
+
+    try {
+      await user.click(first)
+      expect(first).toHaveAttribute('aria-pressed', 'true')
+      expect(screen.getByText('otra preescucha')).toBeInTheDocument()
+
+      await user.keyboard('{ArrowDown}')
+      expect(third()).toHaveAttribute('aria-pressed', 'true')
+      expect(third()).toHaveFocus()
+      expect(first).toHaveAttribute('aria-pressed', 'false')
+
+      // Al final de la lista se queda donde está; hacia arriba vuelve a la primera.
+      await user.keyboard('{ArrowDown}')
+      expect(third()).toHaveAttribute('aria-pressed', 'true')
+      await user.keyboard('{ArrowUp}')
+      expect(first).toHaveAttribute('aria-pressed', 'true')
+    } finally {
+      act(() => stopPreview())
+    }
   })
 })
 

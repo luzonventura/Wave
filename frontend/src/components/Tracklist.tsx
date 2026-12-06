@@ -1,9 +1,10 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 
 import { api } from '../api/bridge'
 import type { Entry } from '../api/types'
 import { safePreviewUrl } from '../lib/cover'
 import { confidenceLevel, formatTime } from '../lib/format'
+import { playPreview, useCurrentPreview } from '../lib/preview'
 import { Suggestions } from './Community'
 import { PreviewCover } from './PreviewCover'
 import { ExternalLink } from './ui'
@@ -184,6 +185,38 @@ export function Tracklist({
   // El track elegido desde el disco se muestra aunque esté visto y oculto.
   const shown = hideSeen ? entries.filter((e) => !e.seen || e.position === highlight) : entries
 
+  // Con una preescucha del tracklist en marcha, las flechas pasan a la del track de abajo o
+  // de arriba (de los que se ven y tienen preescucha), como al pinchar discos en una tienda.
+  const preview = useCurrentPreview()
+  const queue = shown.flatMap((e) => {
+    const url = e.source === 'unknown' ? null : safePreviewUrl(e.preview_url)
+    return url ? [{ position: e.position, url }] : []
+  })
+  const current =
+    preview.url !== null && preview.status !== 'idle'
+      ? queue.findIndex((q) => q.url === preview.url)
+      : -1
+  useEffect(() => {
+    if (current === -1) return
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return
+      if (event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return
+      const target = event.target as HTMLElement | null
+      if (target?.closest('input, textarea, select, [role="slider"], dialog')) return
+      event.preventDefault()
+      const next = queue[current + (event.key === 'ArrowDown' ? 1 : -1)]
+      if (!next) return
+      playPreview(next.url)
+      // El foco va a su carátula: así la barra espaciadora pausa la que suena.
+      const row = document.getElementById(`track-${next.position}`)
+      row?.querySelector<HTMLElement>('[data-preview]')?.focus({ preventScroll: true })
+      // Centrada: se ve lo que viene detrás (abajo queda el mini reproductor).
+      row?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [current, queue])
+
   if (entries.length === 0) {
     return (
       <p className="hatch border-b border-line px-5 py-14 text-center text-fog">
@@ -214,6 +247,13 @@ export function Tracklist({
               </span>
               {playable > 0 ? `${playable} con preescucha` : 'Sin preescuchas todavía'}
             </span>
+            {current !== -1 && queue.length > 1 && (
+              <span className="flex animate-rise items-center gap-1.5 [animation-duration:0.3s]">
+                <kbd className="timecode border border-line-strong px-1 text-chalk">↑</kbd>
+                <kbd className="timecode border border-line-strong px-1 text-chalk">↓</kbd>
+                otra preescucha
+              </span>
+            )}
           </p>
           <label className="label flex cursor-pointer items-center gap-2.5 hover:text-chalk">
             <input

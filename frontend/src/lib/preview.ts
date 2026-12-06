@@ -56,12 +56,17 @@ function play(el: HTMLAudioElement): void {
 
 /** Reproduce la preescucha, o la pausa si es la que ya suena. */
 export function togglePreview(url: string): void {
-  const el = element()
   if (state.url === url && (state.status === 'playing' || state.status === 'loading')) {
-    el.pause()
+    element().pause()
     set({ status: 'paused' })
     return
   }
+  playPreview(url)
+}
+
+/** Reproduce la preescucha (desde donde iba si es la misma y estaba en pausa). */
+export function playPreview(url: string): void {
+  const el = element()
   if (state.url !== url || state.status === 'error') {
     el.src = url
     set({ url, status: 'loading', progress: 0 })
@@ -96,6 +101,11 @@ function subscribe(listener: () => void): () => void {
 
 /** Estado de la preescucha de ``url`` (IDLE si la que suena es otra). */
 export function usePreview(url: string | null): PreviewState {
-  const current = useSyncExternalStore(subscribe, () => state)
+  const current = useCurrentPreview()
   return url !== null && current.url === url ? current : IDLE
+}
+
+/** La preescucha en curso, sea cual sea (IDLE si no hay ninguna). */
+export function useCurrentPreview(): PreviewState {
+  return useSyncExternalStore(subscribe, () => state)
 }

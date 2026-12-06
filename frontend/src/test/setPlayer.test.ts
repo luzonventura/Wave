@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import type { Entry } from '../api/types'
-import { skipTarget, trackAt } from '../lib/setPlayer'
+import { landedTime, skipTarget, trackAt } from '../lib/setPlayer'
 
 const entry = (position: number, start_s: number, end_s: number, unknown = false): Entry => ({
   position,
@@ -34,6 +34,19 @@ describe('trackAt', () => {
   it('no alarga un track más allá de su final (con margen para la transición)', () => {
     expect(trackAt(set, 550)?.position).toBe(3)
     expect(trackAt(set, 700)).toBeNull()
+  })
+})
+
+describe('landedTime', () => {
+  it('da por bueno el punto pedido si el reproductor cae unos segundos antes', () => {
+    // Pedido 6:00 (empieza el track 3); YouTube cae en 5:57, aún en el ID – ID.
+    expect(landedTime(357, 360)).toBe(360)
+    expect(trackAt(set, landedTime(357, 360))?.position).toBe(3)
+  })
+
+  it('no toca los tiempos ya pasados del punto ni los que están lejos', () => {
+    expect(landedTime(361, 360)).toBe(361)
+    expect(landedTime(300, 360)).toBe(300) // otro salto, no un fotograma clave
   })
 })
 

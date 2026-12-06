@@ -74,11 +74,35 @@ export function currentTime(s: SetPlayerState = state): number {
 
 const isSounding = (status: PlayerStatus) => status === 'playing' || status === 'buffering'
 
+// Al saltar a un punto, YouTube (y a veces SoundCloud) cae en el fotograma clave anterior,
+// unos segundos antes de lo pedido. Hasta que el set llega al punto pedido se da por bueno
+// ese punto: si no, al pulsar la hora de un track se marcaría un momento el anterior.
+const SEEK_SLACK_S = 8
+const SEEK_GUARD_MS = 10_000
+let seekGuard: { target: number; until: number } | null = null
+
+/** El tiempo que se muestra tras saltar a ``target``, si el reproductor dice ``reported``. */
+export function landedTime(reported: number, target: number): number {
+  return reported < target && reported >= target - SEEK_SLACK_S ? target : reported
+}
+
+function guardSeek(seconds: number): void {
+  seekGuard = { target: seconds, until: now() + SEEK_GUARD_MS }
+}
+
 function reporter(jobId: number): Report {
   const live = () => state.jobId === jobId
   return {
     time: (seconds) => {
-      if (live() && Number.isFinite(seconds)) set({ time: Math.max(0, seconds), at: now() })
+      if (!live() || !Number.isFinite(seconds)) return
+      let time = Math.max(0, seconds)
+      if (seekGuard) {
+        // Ya ha llegado (o ha pasado el tiempo de gracia): deja de corregir.
+        const arrived = time >= seekGuard.target && time < seekGuard.target + 2
+        if (arrived || now() > seekGuard.until) seekGuard = null
+        else time = landedTime(time, seekGuard.target)
+      }
+      set({ time, at: now() })
     },
     duration: (seconds) => {
       if (live() && Number.isFinite(seconds) && seconds > 0) set({ duration: seconds })
@@ -413,6 +437,7 @@ export function attachPlayer(
 function detachPlayer(): void {
   engine?.destroy()
   engine = null
+  seekGuard = null
   if (state !== IDLE) {
     state = IDLE
     for (const listener of listeners) listener()
@@ -423,15 +448,16 @@ function detachPlayer(): void {
 export function playFrom(seconds: number): void {
   if (!engine) return
   claimAudio('set')
-  set({ time: Math.max(0, seconds), at: now() })
-  engine.seek(Math.max(0, seconds))
+  seekTo(seconds)
   engine.play()
 }
 
 export function seekTo(seconds: number): void {
   if (!engine) return
-  set({ time: Math.max(0, seconds), at: now() })
-  engine.seek(Math.max(0, seconds))
+  const target = Math.max(0, seconds)
+  guardSeek(target)
+  set({ time: target, at: now() })
+  engine.seek(target)
 }
 
 export function togglePlay(): void {
