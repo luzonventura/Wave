@@ -243,13 +243,41 @@ navegador con un backend simulado. Para verla dentro de la app real, arranca la 
 
 ### Estructura
 
-| Carpeta | Contenido |
-| ------- | --------- |
-| `backend/src/waveapp/` | El motor: descarga, segmentación, reconocimiento y agregación |
-| `backend/src/waveapp/app/` | La ventana (pywebview) y el puente con la interfaz |
-| `backend/scripts/` | Construir el ejecutable y regenerar el logo |
-| `backend/packaging/` | Configuración de PyInstaller |
-| `frontend/src/` | La interfaz (React, TypeScript, Tailwind) y el tocadiscos 3D |
+```text
+Wave/
+├── backend/                 Python 3.12 (uv)
+│   ├── src/waveapp/         El motor
+│   │   ├── pipeline.py      Del enlace o el archivo al tracklist
+│   │   ├── sources/         Validación de URLs y yt-dlp
+│   │   ├── audio/           ffmpeg, segmentos, forma de onda y demo
+│   │   ├── recognize.py     Consultas con límite de ritmo
+│   │   ├── providers/       Shazam, ACRCloud, AudD y de prueba
+│   │   ├── aggregate.py     De fragmentos a un tracklist limpio
+│   │   ├── community.py     Tracklist de la descripción y comentarios
+│   │   ├── artwork.py       Carátulas y preescuchas
+│   │   ├── exports.py       TXT, CSV, JSON y M3U
+│   │   ├── jobs/            Cola de trabajos, un análisis cada vez
+│   │   ├── db/              SQLite, migraciones y presupuesto
+│   │   ├── cli.py           La CLI
+│   │   └── app/             La app de escritorio
+│   │       ├── desktop.py   Ventana (pywebview + WebView2)
+│   │       ├── bridge.py    API que llama la interfaz
+│   │       ├── media.py     Servidor local y reproducción del set
+│   │       └── assets/      Logo e iconos
+│   ├── tests/               Pytest
+│   ├── scripts/             Ejecutable, .dmg y logo
+│   └── packaging/           PyInstaller
+├── frontend/                React 19, TypeScript y Tailwind (Vite)
+│   └── src/
+│       ├── screens/         Inicio, análisis y Ajustes
+│       ├── components/      Tracklist, reproductor, onda…
+│       ├── three/           Tocadiscos 3D (React Three Fiber)
+│       ├── state/           Estado de los trabajos
+│       ├── api/             Puente tipado y backend simulado
+│       └── lib/             Formato, carátulas y reproducción
+├── .github/                 CI (Windows) y build del Mac
+└── SECURITY.md              Modelo de amenazas
+```
 
 ### Datos
 
